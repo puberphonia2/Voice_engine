@@ -21,9 +21,10 @@ if not 0 <= MATCH_THRESHOLD <= 1:
     raise RuntimeError("MATCH_THRESHOLD must be between 0 and 1")
 
 app = FastAPI(title="Voice Engine API", version="1.0.0", docs_url="/docs")
-origins = [x.strip() for x in os.getenv("CORS_ORIGINS", "http://localhost:3000,http://localhost:5000,http://127.0.0.1:3000").split(",") if x.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True,
-                   allow_methods=["GET", "POST"], allow_headers=["*"])
+origins = [x.strip() for x in os.getenv(
+    "CORS_ORIGINS",
+    "http://localhost:50764,http://localhost:3000,http://localhost:5000,http://127.0.0.1:3000",
+).split(",") if x.strip()]
 
 
 class FeatureComparisonRequest(BaseModel):
@@ -153,8 +154,8 @@ async def health():
 
 @app.post("/extract-features")
 async def extract_features_api(audio: UploadFile = File(...)):
-    """Extract a reusable feature representation from one reference or practice WAV."""
-    return await _extract_upload(audio)
+    """Extract features from WAV or browser-recorded WebM/Opus audio."""
+    return await _extract_verification_upload(audio)
 
 
 @app.post("/compare-features")
@@ -225,3 +226,14 @@ async def verify_exercise(
         "feature_scores": comparison["feature_scores"],
         "patient_features": patient_features,
     }
+
+
+# Wrap the complete FastAPI app so CORS headers are also present on error
+# responses produced by the outer ASGI error middleware.
+app = CORSMiddleware(
+    app=app,
+    allow_origins=origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)

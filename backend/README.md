@@ -10,11 +10,11 @@ From the repository root, create and activate a Python environment, install `req
 uvicorn backend.app:app --host $env:HOST --port $env:PORT
 ```
 
-Set `HOST=0.0.0.0` and `PORT=8000` for deployment. Docs are at `/docs`; liveness is `GET /health`. For Flutter web, set `CORS_ORIGINS` to the exact local and deployed origins. Native Flutter clients do not use browser CORS.
+Set `HOST=0.0.0.0` and `PORT=8000` for deployment. Docs are at `/docs`; liveness is `GET /health`. `CORS_ORIGINS` is a comma-separated allowlist; the default includes Flutter's reported local origin `http://localhost:50764`. Set the production Flutter Web origin explicitly in the Render environment, for example `CORS_ORIGINS=http://localhost:50764,https://your-app.web.app`. CORS wraps the full ASGI app so error responses also carry the appropriate headers. Native Flutter clients do not use browser CORS.
 
 ## APIs
 
-`POST /extract-features` accepts multipart form field `audio` containing one WAV. The result includes `schema_version`, audio metadata, and serializable `features` (13 MFCC coefficients by frame). Use the returned object as the `reference`/`practice` value for comparison.
+`POST /extract-features` accepts multipart form field `audio` containing PCM WAV or WebM/Opus. The result includes `schema_version`, audio metadata, and serializable `features` (13 MFCC coefficients by frame). Use the returned object as the `reference`/`practice` value for comparison.
 
 Example response shape:
 
@@ -72,7 +72,7 @@ Successful processing response (the score and feature values are generated from 
 
 An accepted response uses the same fields with `accepted: true` and `message: "Exercise completed successfully."`. The values above illustrate the response shape only. Flutter should save `patient_features` and the result in the assigned exercise attempt, and mark completion only when `accepted` is true.
 
-WAV requires no system decoder. WebM/Opus conversion requires the FFmpeg executable installed and available as `ffmpeg` on the API server's `PATH`; there is no Python package that substitutes for this executable. The verifier converts WebM to mono, 44.1 kHz PCM WAV using temporary files, then calls the existing extractor. If FFmpeg is missing it responds with HTTP 501. Corrupt or unsupported WebM responds with HTTP 422; other media types respond with HTTP 415. This environment did not have FFmpeg available, so WebM conversion could not be exercised here.
+WAV requires no system decoder. WebM/Opus conversion requires the FFmpeg executable installed and available as `ffmpeg` on the API server's `PATH`; there is no Python package that substitutes for this executable. `/extract-features` and `/verify-exercise` convert WebM to mono, 44.1 kHz PCM WAV using temporary files, then call the shared extractor. Render's native runtimes currently include FFmpeg at build and runtime; other deployments must install it. If FFmpeg is missing the endpoint returns HTTP 501. Corrupt or unsupported WebM returns HTTP 422; other media types return HTTP 415. This local environment did not have FFmpeg available, so WebM decoding could not be exercised locally.
 
 Errors: 413 for uploads over `MAX_UPLOAD_BYTES` (20 MiB default), 415 for unsupported upload content types, and 422 for invalid/silent/too-short/unvoiced or incompatible audio/features. WAV content is checked regardless of filename. Per-request temporary paths avoid simultaneous upload collisions.
 
