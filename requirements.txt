@@ -1,0 +1,9 @@
+fastapi
+uvicorn
+speechbrain
+praat-parselmouth
+librosa
+scipy
+numpy
+scikit-learn
+firebase-admin

@@ -1,0 +1,43 @@
+# Python virtual environment
+.venv/
+venv/
+env/
+ 
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+ 
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+ 
+# Node modules
+node_modules/
+ 
+# Build files
+build/
+dist/
+ 
+# IDE files
+.vscode/
+.idea/
+ 
+# System files
+.DS_Store
+Thumbs.db
+ 
+# Logs
+*.log
+ 
+# Uploaded audio and temporary files
+uploads/*
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
+
+# Runtime uploads
+uploads/*
+!uploads/.gitkeep
