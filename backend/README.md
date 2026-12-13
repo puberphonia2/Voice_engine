@@ -10,7 +10,7 @@ From the repository root, create and activate a Python environment, install `req
 uvicorn backend.app:app --host $env:HOST --port $env:PORT
 ```
 
-Set `HOST=0.0.0.0` and `PORT=8000` for deployment. Docs are at `/docs`; liveness is `GET /health`. `CORS_ORIGINS` is a comma-separated allowlist; the default includes Flutter's reported local origin `http://localhost:50764`. Set the production Flutter Web origin explicitly in the Render environment, for example `CORS_ORIGINS=http://localhost:50764,https://your-app.web.app`. CORS wraps the full ASGI app so error responses also carry the appropriate headers. Native Flutter clients do not use browser CORS.
+Set `HOST=0.0.0.0` and `PORT=8000` for deployment. Docs are at `/docs`; liveness is `GET /health`. HTTP origins matching `http://localhost[:port]` or `http://127.0.0.1[:port]` are allowed for development independently of `CORS_ORIGINS`. `CORS_ORIGINS` is a comma-separated exact-origin allowlist for production Flutter Web; configure it in Render, for example `CORS_ORIGINS=https://your-app.web.app`. Setting this variable does not disable the local development origins. CORS wraps the full ASGI app so error responses also carry the appropriate headers. Native Flutter clients do not use browser CORS.
 
 ## APIs
 

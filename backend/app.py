@@ -25,6 +25,7 @@ origins = [x.strip() for x in os.getenv(
     "CORS_ORIGINS",
     "http://localhost:50764,http://localhost:3000,http://localhost:5000,http://127.0.0.1:3000",
 ).split(",") if x.strip()]
+LOCAL_FLUTTER_WEB_ORIGIN_REGEX = r"^http://(?:localhost|127\.0\.0\.1)(?::\d+)?$"
 
 
 class FeatureComparisonRequest(BaseModel):
@@ -233,6 +234,7 @@ async def verify_exercise(
 app = CORSMiddleware(
     app=app,
     allow_origins=origins,
+    allow_origin_regex=LOCAL_FLUTTER_WEB_ORIGIN_REGEX,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
