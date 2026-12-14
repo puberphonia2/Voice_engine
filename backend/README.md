@@ -14,7 +14,7 @@ Set `HOST=0.0.0.0` and `PORT=8000` for deployment. Docs are at `/docs`; liveness
 
 ## APIs
 
-`POST /extract-features` accepts multipart form field `audio` containing PCM WAV or WebM/Opus. The result includes `schema_version`, audio metadata, and serializable `features` (13 MFCC coefficients by frame). Use the returned object as the `reference`/`practice` value for comparison.
+`POST /extract-features` accepts multipart form field `audio` containing PCM WAV, M4A/AAC, or WebM/Opus. The result includes `schema_version`, audio metadata, and serializable `features` (13 MFCC coefficients by frame). Use the returned object as the `reference`/`practice` value for comparison.
 
 Example response shape:
 
@@ -51,7 +51,7 @@ Example request:
 ```text
 POST /verify-exercise
 Content-Type: multipart/form-data
-audio: <patient recording WAV or WebM/Opus>
+audio: <patient recording WAV, M4A/AAC, or WebM/Opus>
 reference_features: {"schema_version":"1.1","mfcc_config":{...},"audio":{...},"features":{...}}
 ```
 
@@ -72,7 +72,7 @@ Successful processing response (the score and feature values are generated from 
 
 An accepted response uses the same fields with `accepted: true` and `message: "Exercise completed successfully."`. The values above illustrate the response shape only. Flutter should save `patient_features` and the result in the assigned exercise attempt, and mark completion only when `accepted` is true.
 
-WAV requires no system decoder. WebM/Opus conversion requires the FFmpeg executable installed and available as `ffmpeg` on the API server's `PATH`; there is no Python package that substitutes for this executable. `/extract-features` and `/verify-exercise` convert WebM to mono, 44.1 kHz PCM WAV using temporary files, then call the shared extractor. Render's native runtimes currently include FFmpeg at build and runtime; other deployments must install it. If FFmpeg is missing the endpoint returns HTTP 501. Corrupt or unsupported WebM returns HTTP 422; other media types return HTTP 415. This local environment did not have FFmpeg available, so WebM decoding could not be exercised locally.
+The API detects formats from file content, not the supplied filename or MIME type. PCM WAV goes directly to the shared extractor. M4A is accepted when FFprobe identifies an MP4-family container with AAC audio; WebM is accepted when FFprobe identifies WebM with Opus audio. Both formats are decoded by FFmpeg to mono, 44.1 kHz, 16-bit PCM WAV in temporary files before feature extraction. `/extract-features`, `/verify-exercise`, and the legacy `/compare` route use the same normalization path. FFmpeg and FFprobe must be installed and available on `PATH`; Render's native runtimes include both during build and runtime. If either is missing when needed, the endpoint returns HTTP 501. Corrupt inputs return HTTP 422 and recognized but unsupported formats return HTTP 415.
 
 Errors: 413 for uploads over `MAX_UPLOAD_BYTES` (20 MiB default), 415 for unsupported upload content types, and 422 for invalid/silent/too-short/unvoiced or incompatible audio/features. WAV content is checked regardless of filename. Per-request temporary paths avoid simultaneous upload collisions.
 

@@ -37,7 +37,7 @@ class CorsTests(unittest.TestCase):
         with patch.object(backend_module, "extract_features", return_value=extracted):
             response = self.client.post(
                 "/extract-features",
-                files={"audio": ("sample.wav", b"wav test bytes", "audio/wav")},
+                files={"audio": ("sample.wav", b"RIFF\x04\x00\x00\x00WAVE", "audio/wav")},
                 headers={"Origin": origin},
             )
         self.assertEqual(response.status_code, 200)
@@ -51,7 +51,7 @@ class CorsTests(unittest.TestCase):
             files={"audio": ("sample.mp3", b"not wav", "audio/mpeg")},
             headers={"Origin": origin},
         )
-        self.assertEqual(response.status_code, 415)
+        self.assertEqual(response.status_code, 422)
         self.assert_cors_origin(response, origin)
 
     def test_unhandled_error_response_has_cors_header(self):
@@ -59,7 +59,7 @@ class CorsTests(unittest.TestCase):
         with patch.object(backend_module, "extract_features", side_effect=RuntimeError("test error")):
             response = self.client.post(
                 "/extract-features",
-                files={"audio": ("sample.wav", b"wav test bytes", "audio/wav")},
+                files={"audio": ("sample.wav", b"RIFF\x04\x00\x00\x00WAVE", "audio/wav")},
                 headers={"Origin": origin},
             )
         self.assertEqual(response.status_code, 500)
